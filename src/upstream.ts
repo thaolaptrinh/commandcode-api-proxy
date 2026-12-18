@@ -32,9 +32,10 @@ export function buildHeaders(
     "Accept-Encoding": "gzip, deflate, br",
     "Accept-Language": "en-US,en;q=0.9",
     Connection: "keep-alive",
-    "User-Agent": `commandcode-cli/${ccVersion} Node.js/${process.version}`,
+    "User-Agent": "cli",
     Authorization: `Bearer ${apiKey}`,
     "x-cli-environment": "production",
+    "x-cli-surface": "cli",
     "x-command-code-version": ccVersion,
     "x-session-id": sessionId,
     "x-co-flag": "false",
@@ -62,7 +63,7 @@ function generateTraceparent(): string {
 }
 
 /**
- * Send a request to the Command Code /alpha/generate endpoint and parse
+ * Send a request to the Command Code /v1/generate endpoint and parse
  * the NDJSON response into CCEvent objects.
  *
  * CC's upstream is always streaming; we force `params.stream = true` here
@@ -138,7 +139,7 @@ export async function sendToCC(
 ): Promise<{ stream: NodeJS.ReadableStream }> {
   const { apiBase, apiKey, ccVersion, timeoutMs = 600_000, idleTimeoutMs = 120_000 } = options;
 
-  const url = `${apiBase}/alpha/generate`;
+  const url = `${apiBase}/v1/generate`;
   // CC's API is always streaming — force it on so the upstream stays a stream.
   body.params.stream = true;
 

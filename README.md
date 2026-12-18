@@ -15,9 +15,9 @@ Command Code exposes two API surfaces:
 | Surface                         | Protocol                      | Plan required                   |
 | ------------------------------- | ----------------------------- | ------------------------------- |
 | `/provider/v1/chat/completions` | OpenAI-compatible             | **Provider** tier (paid add-on) |
-| `/alpha/generate`               | Custom (Vercel AI SDK stream) | Your standard subscription      |
+| `/v1/generate`                  | Custom (Vercel AI SDK stream) | Your standard subscription      |
 
-This proxy talks `/alpha/generate` upstream and standard OpenAI downstream — so your existing plan works from any tool.
+This proxy talks `/v1/generate` upstream and standard OpenAI downstream — so your existing plan works from any tool.
 
 ## Run the proxy
 
