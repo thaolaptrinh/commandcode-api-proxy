@@ -24,9 +24,10 @@ export interface Config {
 /**
  * Hardcoded CLI version fallback. The real CLI ships frequent releases, so
  * `fetchLatestCliVersion()` should be used to refresh this at startup. CC's
- * server actively blocks requests whose version looks stale or absent.
+ * server actively blocks requests whose version looks stale or absent; the
+ * v1 API requires CLI version 1.96.0 or later.
  */
-export const DEFAULT_CC_VERSION = "0.40.3";
+export const DEFAULT_CC_VERSION = "1.100.0";
 export const DEFAULT_CC_API_BASE = "https://api.commandcode.ai";
 const CC_VERSION_REFRESH_MS = 24 * 60 * 60 * 1000;
 

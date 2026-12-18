@@ -20,14 +20,14 @@ const sampleBody = (overrides: Partial<CCRequestBody> = {}): CCRequestBody => ({
 
 describe("buildHeaders", () => {
   it("includes all CLI-identifying headers CC requires", () => {
-    const headers = buildHeaders("user_test_key", "0.40.3", sampleBody());
+    const headers = buildHeaders("user_test_key", "1.100.0", sampleBody());
 
     expect(headers["Authorization"]).toBe("Bearer user_test_key");
     expect(headers["Content-Type"]).toBe("application/json");
     expect(headers["x-cli-environment"]).toBe("production");
-    expect(headers["x-command-code-version"]).toBe("0.40.3");
-    expect(headers["User-Agent"]).toContain("commandcode-cli/0.40.3");
-    expect(headers["User-Agent"]).toContain("Node.js/");
+    expect(headers["x-cli-surface"]).toBe("cli");
+    expect(headers["x-command-code-version"]).toBe("1.100.0");
+    expect(headers["User-Agent"]).toBe("cli");
     expect(headers["x-co-flag"]).toBe("false");
     expect(headers["x-taste-learning"]).toBe("false");
     // session id mirrors the request thread id
@@ -110,6 +110,39 @@ function fakeResponse(opts: {
     body: { getReader: () => reader },
   } as unknown as Response;
 }
+
+describe("sendToCC request", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("posts to the API v1 endpoint with CLI headers", async () => {
+    const mock = vi.fn().mockResolvedValue(
+      fakeResponse({
+        ok: true,
+        status: 200,
+        bodyLines: ['{"type":"finish","data":{"finishReason":"stop"}}\n'],
+      }),
+    );
+    globalThis.fetch = mock as unknown as typeof fetch;
+
+    const { stream } = await sendToCC(sampleBody(), {
+      apiBase: "https://example.test",
+      apiKey: "k",
+      ccVersion: "1.100.0",
+    });
+    await collectEvents(stream);
+
+    expect(mock).toHaveBeenCalledTimes(1);
+    const [url, init] = mock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://example.test/v1/generate");
+    const headers = init.headers as Record<string, string>;
+    expect(headers["User-Agent"]).toBe("cli");
+    expect(headers["x-cli-surface"]).toBe("cli");
+    expect(headers["x-command-code-version"]).toBe("1.100.0");
+  });
+});
 
 describe("sendToCC retry", () => {
   const originalFetch = globalThis.fetch;

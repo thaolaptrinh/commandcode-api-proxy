@@ -21,6 +21,7 @@ describe("loadConfig", () => {
     vi.stubEnv("HOST", "");
     vi.stubEnv("PORT", "");
     vi.stubEnv("HOME", "");
+    vi.stubEnv("CC_CLI_VERSION", "");
 
     const { loadConfig } = await import("@/config.js");
     const config = loadConfig();
@@ -29,10 +30,18 @@ describe("loadConfig", () => {
     expect(config.port).toBe(8787);
     expect(config.apiKey).toBeNull();
     expect(config.ccApiBase).toBe("https://api.commandcode.ai");
-    expect(config.ccVersion).toBe("0.40.3");
+    expect(config.ccVersion).toBe("1.100.0");
     // Defaults: 10-minute connect, 2-minute idle.
     expect(config.upstreamTimeoutMs).toBe(600_000);
     expect(config.idleTimeoutMs).toBe(120_000);
+  });
+
+  it("ships a fallback CLI version the API v1 endpoint accepts", async () => {
+    const { DEFAULT_CC_VERSION } = await import("@/config.js");
+    const [major, minor] = DEFAULT_CC_VERSION.split(".").map(Number);
+
+    // The v1 API rejects CLI versions before 1.96.0.
+    expect(major > 1 || (major === 1 && minor >= 96)).toBe(true);
   });
 
   it("reads upstream + idle timeouts from env vars", async () => {

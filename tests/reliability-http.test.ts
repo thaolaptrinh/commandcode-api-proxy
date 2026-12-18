@@ -61,7 +61,7 @@ const requestBody = (stream: boolean) => ({
 });
 function fixtureFetch(body: ReadableStream<Uint8Array>, capture?: (signal: AbortSignal) => void) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
-    if (String(url) !== `${fixtureBase}/alpha/generate`) throw new Error("Unexpected fixture URL");
+    if (String(url) !== `${fixtureBase}/v1/generate`) throw new Error("Unexpected fixture URL");
     capture?.(init!.signal!);
     return new Response(body);
   });
