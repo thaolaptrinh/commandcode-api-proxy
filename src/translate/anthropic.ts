@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { toolArgumentSuffix } from "./tool-arguments.js";
 import type {
   AnthropicRequest,
+  AnthropicEffort,
   AnthropicContentBlock,
   ImageBlockParam,
   ToolResultBlockParam,
@@ -158,8 +159,26 @@ function toCCPartByBlock(block: AnthropicContentBlock): CCContentPart | null {
   return null;
 }
 
-function resolveReasoningEffort(thinking: AnthropicRequest["thinking"]): string | undefined {
-  if (!thinking) return undefined;
+const ANTHROPIC_EFFORTS: readonly AnthropicEffort[] = ["low", "medium", "high", "xhigh", "max"];
+
+function isAnthropicEffort(value: unknown): value is AnthropicEffort {
+  return typeof value === "string" && (ANTHROPIC_EFFORTS as readonly string[]).includes(value);
+}
+
+/**
+ * Resolve the requested effort level for an Anthropic request.
+ *
+ * `output_config.effort` (sent by Claude Code's `/effort`) is authoritative
+ * when present. Otherwise a non-adaptive `thinking` budget maps to an effort
+ * bucket. Adaptive thinking (`{type: "adaptive"}`) carries no budget and must
+ * not fall through to maximum effort.
+ */
+function resolveReasoningEffort(req: AnthropicRequest): AnthropicEffort | undefined {
+  const effort = req.output_config?.effort;
+  if (isAnthropicEffort(effort)) return effort;
+
+  const thinking = req.thinking;
+  if (!thinking || thinking.type !== "enabled") return undefined;
   const b = thinking.budget_tokens;
   if (b <= REASONING_THRESHOLDS.LOW) return "low";
   if (b <= REASONING_THRESHOLDS.MEDIUM) return "medium";
@@ -228,7 +247,7 @@ export function toCCRequest(
       stop: req.stop_sequences,
       tools: ccTools,
       tool_choice: resolveToolChoice(req),
-      reasoning_effort: resolveEffortForModel(resolvedModel, resolveReasoningEffort(req.thinking)),
+      reasoning_effort: resolveEffortForModel(resolvedModel, resolveReasoningEffort(req)),
     },
     threadId: crypto.randomUUID(),
   };

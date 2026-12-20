@@ -125,6 +125,65 @@ describe("toCCRequest", () => {
     expect(result.params.reasoning_effort).toBeUndefined();
   });
 
+  // Claude Code sends effort via output_config.effort (with adaptive thinking),
+  // not via a thinking budget. Explicit output_config.effort wins, and adaptive
+  // thinking alone must not fall through to "max".
+  it("output_config.effort passes through and clips to the model's effort set", () => {
+    const base = (effort: "low" | "medium" | "high" | "xhigh" | "max"): AnthropicRequest => ({
+      model: "grok-4.5",
+      max_tokens: 100,
+      output_config: { effort },
+      messages: [{ role: "user", content: "Hi" }],
+    });
+    expect(toCCRequest(base("low")).params.reasoning_effort).toBe("low");
+    expect(toCCRequest(base("medium")).params.reasoning_effort).toBe("medium");
+    expect(toCCRequest(base("high")).params.reasoning_effort).toBe("high");
+    expect(toCCRequest(base("xhigh")).params.reasoning_effort).toBe("high"); // not in grok's set
+    expect(toCCRequest(base("max")).params.reasoning_effort).toBe("high"); // grok cap
+  });
+
+  it("output_config.effort takes precedence over thinking.budget_tokens", () => {
+    const req: AnthropicRequest = {
+      model: "grok-4.5",
+      max_tokens: 64000,
+      thinking: { type: "enabled", budget_tokens: 40000 }, // would map to max, clipped to high
+      output_config: { effort: "low" },
+      messages: [{ role: "user", content: "Hi" }],
+    };
+    expect(toCCRequest(req).params.reasoning_effort).toBe("low");
+  });
+
+  it("adaptive thinking without output_config.effort sends no reasoning_effort", () => {
+    const req: AnthropicRequest = {
+      model: "claude-sonnet-4-5-20250929",
+      max_tokens: 100,
+      thinking: { type: "adaptive" },
+      messages: [{ role: "user", content: "Hi" }],
+    };
+    expect(toCCRequest(req).params.reasoning_effort).toBeUndefined();
+  });
+
+  it("adaptive thinking with output_config.effort honours the explicit effort", () => {
+    const req: AnthropicRequest = {
+      model: "grok-4.5",
+      max_tokens: 100,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
+      messages: [{ role: "user", content: "Hi" }],
+    };
+    expect(toCCRequest(req).params.reasoning_effort).toBe("medium");
+  });
+
+  it("an unknown output_config.effort value is ignored", () => {
+    const req: AnthropicRequest = {
+      model: "grok-4.5",
+      max_tokens: 100,
+      output_config: { effort: "bogus" as never },
+      messages: [{ role: "user", content: "Hi" }],
+    };
+    expect(toCCRequest(req).params.reasoning_effort).toBeUndefined();
+  });
+
   it("image base64 conversion", () => {
     const req: AnthropicRequest = {
       model: "claude-sonnet-4-5-20250929",
