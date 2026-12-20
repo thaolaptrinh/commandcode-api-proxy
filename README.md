@@ -211,8 +211,11 @@ Some models support a `reasoning_effort` (`low` | `medium` | `high` | `xhigh` | 
 each accepts a different subset. The proxy sends the closest valid level for the model
 (e.g. `deepseek-v4-pro` supports only `high`/`max`, so `low` is clipped up to `high` and
 `max` is reachable). Models without a discrete effort set ignore the value. Pass the
-effort via OpenAI's `reasoning_effort`, or Anthropic's `thinking.budget_tokens`
-(larger budget → higher effort).
+effort via OpenAI's `reasoning_effort`, Anthropic's `output_config.effort`, or Anthropic's
+`thinking.budget_tokens` (larger budget → higher effort). When `output_config.effort` is
+present (as Claude Code sends for `/effort`) it takes precedence over `thinking`. Adaptive
+thinking (`{"type": "adaptive"}`) carries no budget and does not request an effort level by
+itself.
 
 ## License
 
